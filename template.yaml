@@ -1,45 +1,210 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
+
 Description: >
-  rescueops-ai
+  RescueOps AI - Autonomous Emergency Response Simulator
 
-  Sample SAM Template for rescueops-ai
-
-# More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
 Globals:
   Function:
-    Timeout: 3
+    Runtime: python3.14
+    Timeout: 60
+    MemorySize: 256
+    Environment:
+      Variables:
+        SCENARIOS_TABLE: !Ref ScenariosTable
+        RESPONSES_TABLE: !Ref ResponsesTable
+        LEADERBOARD_TABLE: !Ref LeaderboardTable
+        ASSETS_BUCKET: !Ref AssetsBucket
 
-    # You can add LoggingConfig parameters such as the Logformat, Log Group, and SystemLogLevel or ApplicationLogLevel. Learn more here https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-resource-function.html#sam-function-loggingconfig.
-    LoggingConfig:
-      LogFormat: JSON
 Resources:
-  HelloWorldFunction:
-    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+
+  # ============================================================
+  # API
+  # ============================================================
+
+  RescueOpsApi:
+    Type: AWS::Serverless::Api
     Properties:
-      CodeUri: hello_world/
+      StageName: Prod
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type'"
+        AllowOrigin: "'*'"
+
+  # ============================================================
+  # S3 - Frontend and generated scenario images
+  # ============================================================
+
+  AssetsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # ============================================================
+  # DynamoDB - Scenarios
+  # ============================================================
+
+  ScenariosTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: scenarioId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: scenarioId
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: RescueOpsAI
+
+  # ============================================================
+  # DynamoDB - Responses
+  # ============================================================
+
+  ResponsesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: responseId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: responseId
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: RescueOpsAI
+
+  # ============================================================
+  # DynamoDB - Leaderboard
+  # ============================================================
+
+  LeaderboardTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: playerId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: playerId
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: RescueOpsAI
+
+  # ============================================================
+  # Lambda - Generate Scenario
+  # ============================================================
+
+  GenerateScenarioFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/generate_scenario/
       Handler: app.lambda_handler
-      Runtime: python3.14
-      Architectures:
-      - x86_64
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ScenariosTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ResponsesTable
+        - S3CrudPolicy:
+            BucketName: !Ref AssetsBucket
       Events:
-        HelloWorld:
-          Type: Api # More info about API Event Source: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#api
+        DailyGeneration:
+          Type: Schedule
           Properties:
-            Path: /hello
+            Schedule: cron(30 3 * * ? *)
+            Description: Generate the daily RescueOps scenario
+            Enabled: true
+
+  # ============================================================
+  # Lambda - Get Scenario
+  # ============================================================
+
+  GetScenarioFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/get_scenario/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ScenariosTable
+      Events:
+        GetScenario:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RescueOpsApi
+            Path: /scenario
+            Method: get
+
+  # ============================================================
+  # Lambda - Submit Response
+  # ============================================================
+
+  SubmitResponseFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/submit_response/
+      Handler: app.lambda_handler
+      Timeout: 90
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResponsesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref LeaderboardTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ScenariosTable
+      Events:
+        SubmitResponse:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RescueOpsApi
+            Path: /response
+            Method: post
+
+  # ============================================================
+  # Lambda - Get Leaderboard
+  # ============================================================
+
+  GetLeaderboardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/get_leaderboard/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref LeaderboardTable
+      Events:
+        GetLeaderboard:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RescueOpsApi
+            Path: /leaderboard
             Method: get
 
 Outputs:
-  # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
-  # Find out more about other implicit resources you can reference within SAM
-  # https://github.com/awslabs/serverless-application-model/blob/master/docs/internals/generated_resources.rst#api
-  HelloWorldApi:
-    Description: API Gateway endpoint URL for Prod stage for Hello World 
-      function
-    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/hello/"
-  HelloWorldFunction:
-    Description: Hello World Lambda Function ARN
-    Value: !GetAtt HelloWorldFunction.Arn
-  HelloWorldFunctionIamRole:
-    Description: Implicit IAM Role created for Hello World function
-    Value: !GetAtt HelloWorldFunctionRole.Arn
+
+  ApiUrl:
+    Description: RescueOps API endpoint
+    Value: !Sub "https://${RescueOpsApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
+
+  AssetsBucketName:
+    Description: S3 bucket for RescueOps assets
+    Value: !Ref AssetsBucket
+
+  ScenariosTableName:
+    Description: DynamoDB scenarios table
+    Value: !Ref ScenariosTable
+
+  ResponsesTableName:
+    Description: DynamoDB responses table
+    Value: !Ref ResponsesTable
+
+  LeaderboardTableName:
+    Description: DynamoDB leaderboard table
+    Value: !Ref LeaderboardTable
