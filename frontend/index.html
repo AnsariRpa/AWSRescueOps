@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RescueOps AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-icon">✦</span>
+            <span>RescueOps <strong>AI</strong></span>
+        </div>
+
+        <div class="header-status">
+            <span class="status-dot"></span>
+            SYSTEM ONLINE
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Loading -->
+        <section id="loadingScreen" class="screen active">
+            <div class="loader"></div>
+            <h2>Preparing Emergency Scenario</h2>
+            <p>Connecting to RescueOps AI...</p>
+        </section>
+
+        <!-- Scenario -->
+        <section id="scenarioScreen" class="screen">
+
+            <div class="hero">
+
+                <div class="hero-content">
+                    <div class="eyebrow">ACTIVE EMERGENCY SIMULATION</div>
+
+                    <h1 id="scenarioTitle">Loading scenario...</h1>
+
+                    <div class="scenario-meta">
+                        <span id="location"></span>
+                        <span class="separator">•</span>
+                        <span id="emergencyType"></span>
+                        <span class="separator">•</span>
+                        <span id="difficulty"></span>
+                    </div>
+
+                    <p id="briefing"></p>
+                </div>
+
+            </div>
+
+            <div class="objectives-card">
+                <h3>Mission Objectives</h3>
+                <div id="objectives"></div>
+            </div>
+
+            <div class="questions-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">DECISION POINTS</span>
+                        <h2>Make Your Decisions</h2>
+                    </div>
+
+                    <span id="questionProgress"></span>
+                </div>
+
+                <div id="questions"></div>
+
+                <button id="submitButton" class="primary-button">
+                    Submit Response →
+                </button>
+            </div>
+
+        </section>
+
+        <!-- Results -->
+        <section id="resultsScreen" class="screen">
+
+            <div class="results-card">
+
+                <div class="eyebrow">MISSION COMPLETE</div>
+
+                <h1>Response Evaluation</h1>
+
+                <div class="score-display">
+                    <div id="score">0</div>
+                    <span>POINTS</span>
+                </div>
+
+                <div class="percentage-display">
+                    <span id="percentage">0%</span>
+                </div>
+
+                <div id="results"></div>
+
+                <button id="leaderboardButton" class="primary-button">
+                    View Leaderboard →
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- Leaderboard -->
+        <section id="leaderboardScreen" class="screen">
+
+            <div class="leaderboard-card">
+
+                <div class="eyebrow">GLOBAL RANKINGS</div>
+
+                <h1>RescueOps Leaderboard</h1>
+
+                <div id="leaderboard"></div>
+
+                <button id="restartButton" class="secondary-button">
+                    Run Another Scenario
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <span>RescueOps AI</span>
+        <span>Emergency Response Decision Simulator</span>
+    </footer>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
