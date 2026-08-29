@@ -1,211 +1,111 @@
-# 🚨 RescueOps AI
+# RescueOps AI
 
-**AI-Powered Emergency Response Decision Simulator**
+**RescueOps AI** is a serverless emergency-response decision simulator built for the AWS Weekend Challenge.
 
-RescueOps AI is a serverless emergency-response simulation that uses generative AI to create realistic fictional disaster scenarios and challenge users to make critical decisions under pressure.
+The application presents users with dynamically generated emergency scenarios and asks them to make critical decisions under pressure. Each response is evaluated and scored, with results stored in DynamoDB and displayed on a live leaderboard.
 
-Players assess an emergency, prioritize limited resources, make three response decisions, and receive an effectiveness score with decision-level rationale. Results are stored and surfaced through a live leaderboard.
+## 🚨 Live Demo
 
-## 🌐 Live Demo
-
-**RescueOps AI:**  
+**Application:**  
 http://rescueops-ai-assetsbucket-5ngnj4caaugr.s3-website-us-east-1.amazonaws.com
+
+**API:**  
+https://m8bla0c3m3.execute-api.us-east-1.amazonaws.com/Prod
 
 ## 🎯 What It Does
 
-RescueOps AI simulates the role of an emergency-response coordinator.
+1. Generates an emergency scenario using AI.
+2. Stores the scenario in Amazon DynamoDB.
+3. Presents the scenario and decision points through a web interface.
+4. Evaluates the user's selected responses.
+5. Calculates a score and percentage.
+6. Stores the response and score in DynamoDB.
+7. Displays a leaderboard ranking players by score.
 
-Each scenario presents:
-
-- A fictional emergency
-- A detailed situation briefing
-- Critical objectives
-- Three decision points
-- Four possible choices per decision
-- Different effectiveness scores
-- AI-generated rationale for each choice
-
-The player must balance competing priorities such as:
-
-- Saving lives
-- Evacuating vulnerable populations
-- Allocating limited emergency resources
-- Protecting critical infrastructure
-- Managing communication
-- Maintaining operational continuity
-
-After submission, the system evaluates the player's decisions and calculates an overall response score.
-
----
-
-## ✨ Key Features
-
-### 🤖 Generative AI Scenario Creation
-
-Amazon Bedrock generates unique emergency-response scenarios dynamically.
-
-Scenarios include:
-
-- Emergency type
-- Location
-- Difficulty
-- Situation briefing
-- Objectives
-- Decision questions
-- Response choices
-- Effectiveness scoring
-- Decision rationales
-
-### 🎨 AI-Generated Scenario Imagery
-
-Amazon Bedrock image generation creates a visual representation of the emergency scenario and stores the generated image in Amazon S3.
-
-### 🧠 Decision-Based Simulation
-
-The application is designed around **decision making rather than simple question answering**.
-
-Each decision represents a realistic emergency-management trade-off where multiple options may appear reasonable, but some approaches are more effective than others.
-
-### 📊 Dynamic Scoring
-
-Each choice carries an effectiveness score.
-
-The system calculates:
-
-- Total score
-- Maximum possible score
-- Overall percentage
-- Per-question result
-- Decision rationale
-
-### 🏆 Leaderboard
-
-Player results are persisted in Amazon DynamoDB and displayed through a leaderboard.
-
----
-
-# 🏗️ Architecture
+## 🏗️ Architecture
 
 ```text
-                        ┌──────────────────────┐
-                        │     Web Browser      │
-                        │   RescueOps Frontend │
-                        └──────────┬───────────┘
-                                   │
-                                   ▼
-                        ┌──────────────────────┐
-                        │      Amazon S3       │
-                        │   Static Frontend    │
-                        └──────────┬───────────┘
-                                   │
-                                   ▼
-                        ┌──────────────────────┐
-                        │    API Gateway       │
-                        └──────────┬───────────┘
-                                   │
-                  ┌────────────────┼────────────────┐
-                  │                │                │
-                  ▼                ▼                ▼
-          ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-          │ Get Scenario │ │   Submit     │ │ Get          │
-          │    Lambda    │ │   Response   │ │ Leaderboard  │
-          │              │ │    Lambda    │ │    Lambda    │
-          └──────┬───────┘ └──────┬───────┘ └──────┬───────┘
-                 │                │                │
-                 ▼                ▼                ▼
-          ┌──────────────────────────────────────────────┐
-          │              Amazon DynamoDB                 │
-          │                                              │
-          │  Scenarios │ Responses │ Leaderboard        │
-          └──────────────────────────────────────────────┘
+                    ┌─────────────────────┐
+                    │     RescueOps AI     │
+                    │     Web Frontend     │
+                    │      Amazon S3       │
+                    └──────────┬──────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │    API Gateway      │
+                    └──────────┬──────────┘
+                               │
+              ┌────────────────┼────────────────┐
+              │                │                │
+              ▼                ▼                ▼
+       ┌─────────────┐  ┌─────────────┐  ┌──────────────┐
+       │  Generate   │  │    Get      │  │   Submit     │
+       │  Scenario   │  │  Scenario   │  │   Response   │
+       │   Lambda    │  │   Lambda    │  │    Lambda    │
+       └──────┬──────┘  └──────┬──────┘  └──────┬───────┘
+              │                │                │
+              └────────────────┼────────────────┘
+                               ▼
+                    ┌─────────────────────┐
+                    │   Amazon DynamoDB   │
+                    │                     │
+                    │ • Scenarios         │
+                    │ • Responses         │
+                    │ • Leaderboard       │
+                    └─────────────────────┘
+☁️ AWS Services
+AWS Lambda — Serverless backend functions
+Amazon API Gateway — REST API
+Amazon DynamoDB — Scenario, response, and leaderboard storage
+Amazon S3 — Static frontend hosting
+AWS SAM — Infrastructure definition and deployment
+Amazon EventBridge — Scheduled scenario generation
+🔌 API Endpoints
+Get Active Scenario
+GET /Prod/scenario
 
-                         ▲
-                         │
-                  ┌──────┴───────┐
-                  │ Amazon       │
-                  │ Bedrock      │
-                  │              │
-                  │ Nova Pro     │
-                  │ Nova Canvas  │
-                  └──────────────┘
-```
-☁️ AWS Services Used
-AWS Service	Purpose
-Amazon Bedrock	Generative AI for emergency scenarios and imagery
-Amazon Nova Pro	Scenario generation
-Amazon Nova Canvas	Scenario image generation
-AWS Lambda	Serverless application logic
-Amazon API Gateway	REST API endpoints
-Amazon DynamoDB	Scenarios, responses and leaderboard persistence
-Amazon S3	Static frontend hosting and generated assets
-AWS SAM	Infrastructure-as-code and deployment
-Amazon CloudFormation	Infrastructure provisioning
-Amazon CloudWatch	Lambda logging and troubleshooting
-🔄 Application Flow
-1. Scenario Generation
+Returns the currently active emergency scenario.
 
-A scheduled or manually invoked Lambda function requests a new scenario from Amazon Bedrock.
+Submit Response
+POST /Prod/response
 
-Generate Scenario Lambda
+Example request:
+
+{
+  "playerId": "test-player-001",
+  "scenarioId": "scenario-example",
+  "answers": {
+    "Q1": "A",
+    "Q2": "B",
+    "Q3": "C"
+  }
+}
+Get Leaderboard
+GET /Prod/leaderboard
+
+Returns the current player rankings.
+
+🎮 Simulation Flow
+User opens RescueOps AI
         ↓
-Amazon Bedrock
+Active emergency scenario is loaded
         ↓
-Structured Scenario
+User reviews briefing and objectives
         ↓
-Amazon Bedrock Image Generation
+User makes decisions
         ↓
-Amazon S3
+Responses submitted to API
         ↓
-Amazon DynamoDB
-2. Scenario Retrieval
-
-The frontend requests the active scenario:
-
-Browser
-   ↓
-GET /scenario
-   ↓
-API Gateway
-   ↓
-GetScenario Lambda
-   ↓
-DynamoDB
-   ↓
-Scenario JSON
-   ↓
-Browser
-3. Player Decision
-
-The player answers three emergency-response questions.
-
-4. Response Evaluation
-Player Answers
-      ↓
-POST /response
-      ↓
-SubmitResponse Lambda
-      ↓
-Retrieve Scenario
-      ↓
-Evaluate Choices
-      ↓
-Calculate Score
-      ↓
-Store Response
-      ↓
-Update Leaderboard
-      ↓
-Return Results
-5. Leaderboard
-GET /leaderboard
-       ↓
-API Gateway
-       ↓
-Lambda
-       ↓
-DynamoDB
-       ↓
-Ranked Results
+Lambda evaluates decisions
+        ↓
+Score calculated
+        ↓
+Response stored in DynamoDB
+        ↓
+Leaderboard updated
+        ↓
+User receives evaluation and rationale
 📁 Project Structure
 RescueOpsAI/
 │
@@ -228,130 +128,51 @@ RescueOpsAI/
 │   ├── app.js
 │   └── style.css
 │
+├── prompts/
+│   └── scenario generation prompts
+│
 ├── template.yaml
+├── samconfig.toml
 ├── README.md
 └── .gitignore
-🚀 Deployment
+🛠️ Local Development
 Prerequisites
-
-Install:
-
+Python 3.14+
 AWS CLI
 AWS SAM CLI
-Python 3.14
-An AWS account with the required permissions
-Amazon Bedrock model access in the deployment region
-Build
-
-From the project root:
-
+Configured AWS credentials
+Validate
 sam validate
+Build
 sam build
 Deploy
 sam deploy
+Run Frontend Locally
 
-The SAM template provisions the application infrastructure and Lambda functions.
+From the project root:
 
-The deployed stack is:
+python -m http.server 8080 -d frontend
 
-rescueops-ai
+Then open:
 
-Region:
-
-us-east-1
-🔌 API Endpoints
-
-Base API:
-
-https://m8bla0c3m3.execute-api.us-east-1.amazonaws.com/Prod
-Get Scenario
-GET /scenario
-
-Returns the active RescueOps scenario.
-
-Submit Response
-POST /response
-
-Example request:
-
-{
-  "playerId": "player-001",
-  "scenarioId": "scenario-example",
-  "answers": {
-    "Q1": "A",
-    "Q2": "C",
-    "Q3": "B"
-  }
-}
-Get Leaderboard
-GET /leaderboard
-
-Returns ranked player results.
-
+http://localhost:8080
 🧪 Testing
 
-The deployed application has been tested end-to-end:
+The backend APIs can be tested directly using AWS CLI or PowerShell.
 
-Scenario Generation
-        ↓
-Scenario Retrieval
-        ↓
-Frontend Rendering
-        ↓
-Player Decisions
-        ↓
-Response Submission
-        ↓
-Score Calculation
-        ↓
-Response Persistence
-        ↓
-Leaderboard Update
-        ↓
-Leaderboard Retrieval
-🔐 Security Considerations
+Example:
 
-The application uses AWS IAM roles and resource-specific permissions for Lambda functions.
+Invoke-RestMethod `
+  -Uri "https://m8bla0c3m3.execute-api.us-east-1.amazonaws.com/Prod/scenario" `
+  -Method Get
+🔐 Security
 
-The current deployment is optimized for a hackathon/demo environment and uses a publicly accessible S3 static website endpoint.
+The application uses AWS-managed IAM permissions and serverless AWS services.
 
-A production deployment could further improve security through:
+The frontend is hosted as a static S3 website, while backend operations are performed through API Gateway and Lambda.
 
-Amazon CloudFront
-HTTPS
-AWS WAF
-Authentication
-More restrictive S3 access
-Player/session identity
-API throttling
-Stronger request validation
-Additional Bedrock output validation
-🔮 Future Enhancements
+🏆 Challenge Goal
 
-Potential extensions include:
+RescueOps AI demonstrates how serverless AWS services can be combined with AI-generated scenarios to create an interactive emergency-response decision simulator.
 
-👤 Player authentication and profiles
-🎮 Multiple concurrent scenarios
-🧩 Scenario difficulty progression
-⏱️ Time-based decision making
-📈 Player performance analytics
-🏅 Achievements and badges
-🌎 Regional disaster scenarios
-🤝 Multiplayer emergency coordination
-📋 AI-generated after-action reports
-🧠 Adaptive scenarios based on player performance
-🗺️ Real-world map integration
-🔊 Voice-based emergency briefings
-💡 Why RescueOps AI?
-
-Emergency response requires decisions under uncertainty, limited resources, time pressure, and competing priorities.
-
-RescueOps AI turns these challenges into an interactive simulation where users can experience the consequences of emergency-management decisions rather than simply reading about them.
-
-The combination of generative AI, serverless AWS architecture, dynamic scenarios, decision evaluation, and persistent scoring creates an extensible foundation for emergency-response training and decision intelligence.
-
-📜 License
-
-This project was created as part of an AWS weekend challenge.
-
-The scenarios generated by the application are fictional and intended for simulation purposes only.
+The goal is to make users think through realistic crisis situations, prioritize limited resources, and understand the consequences of their decisions.
